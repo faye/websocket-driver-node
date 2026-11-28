@@ -1,3 +1,9 @@
+### 0.8.2 / 2026-11-28
+
+- When parsing buffered TCP input, take copies of `Buffer` objects rather than
+  using `Buffer.slice()`, so we do not hold onto references to TCP inputs after
+  they have been parsed and they are more rapidly garbage collected
+
 ### 0.8.1 / 2026-11-26
 
 - Make buffering of fragmented frames more space-efficient
