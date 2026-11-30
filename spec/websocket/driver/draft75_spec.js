@@ -50,6 +50,13 @@ test.describe("Draft75", function() { with(this) {
         driver().start()
       }})
 
+      it("parses messages written before calling start()", function() { with(this) {
+        driver().io.write(Buffer.from([0x00, 0x48, 0x69, 0xff]))
+        assertEqual( [], messages )
+        driver().start()
+        assertEqual( ["Hi"], messages )
+      }})
+
       it("returns true", function() { with(this) {
         assertEqual( true, driver().start() )
       }})
