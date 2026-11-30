@@ -25,7 +25,7 @@ test.describe("Hybi", function() { with(this) {
     this._driver = new Hybi(this.request(), "ws://www.example.com/socket", this.options())
     var self = this
     this._driver.on('open',    function(e) { self.open = true })
-    this._driver.on('message', function(e) { self.message += e.data })
+    this._driver.on('message', function(e) { self.messages.push(e.data) })
     this._driver.on('error',   function(e) { self.error = e })
     this._driver.on('close',   function(e) { self.close = [e.code, e.reason] })
     this._driver.io.pipe(this.collector())
@@ -34,7 +34,7 @@ test.describe("Hybi", function() { with(this) {
 
   before(function() {
     this.open = this.error = this.close = false
-    this.message = ""
+    this.messages = []
   })
 
   describe("in the connecting state", function() { with(this) {
@@ -262,37 +262,37 @@ test.describe("Hybi", function() { with(this) {
 
       it("parses unmasked text frames", function() { with(this) {
         driver().parse([0x81, 0x05, 0x48, 0x65, 0x6c, 0x6c, 0x6f])
-        assertEqual( "Hello", message )
+        assertEqual( ["Hello"], messages )
       }})
 
       it("parses multiple frames from the same packet", function() { with(this) {
-        driver().parse([0x81, 0x05, 0x48, 0x65, 0x6c, 0x6c, 0x6f, 0x81, 0x05, 0x48, 0x65, 0x6c, 0x6c, 0x6f])
-        assertEqual( "HelloHello", message )
+        driver().parse([0x81, 0x05, 0x48, 0x65, 0x6c, 0x6c, 0x6f, 0x81, 0x02, 0x48, 0x69])
+        assertEqual( ["Hello", "Hi"], messages )
       }})
 
       it("parses empty text frames", function() { with(this) {
         driver().parse([0x81, 0x00])
-        assertEqual( "", message )
+        assertEqual( [""], messages )
       }})
 
       it("parses fragmented text frames", function() { with(this) {
         driver().parse([0x01, 0x03, 0x48, 0x65, 0x6c])
         driver().parse([0x80, 0x02, 0x6c, 0x6f])
-        assertEqual( "Hello", message )
+        assertEqual( ["Hello"], messages )
       }})
 
       it("parses masked text frames", function() { with(this) {
         driver().parse([0x81, 0x85])
         driver().parse(mask())
         driver().parse(maskMessage([0x48, 0x65, 0x6c, 0x6c, 0x6f]))
-        assertEqual( "Hello", message )
+        assertEqual( ["Hello"], messages )
       }})
 
       it("parses masked empty text frames", function() { with(this) {
         driver().parse([0x81, 0x80])
         driver().parse(mask())
         driver().parse(maskMessage([]))
-        assertEqual( "", message )
+        assertEqual( [""], messages )
       }})
 
       it("parses masked fragmented text frames", function() { with(this) {
@@ -304,7 +304,7 @@ test.describe("Hybi", function() { with(this) {
         driver().parse(mask())
         driver().parse(maskMessage([0x65, 0x6c, 0x6c, 0x6f]))
 
-        assertEqual( "Hello", message )
+        assertEqual( ["Hello"], messages )
       }})
 
       it("closes the socket if the frame has an unrecognized opcode", function() { with(this) {
@@ -324,26 +324,26 @@ test.describe("Hybi", function() { with(this) {
 
       it("parses unmasked multibyte text frames", function() { with(this) {
         driver().parse([0x81, 0x0b, 0x41, 0x70, 0x70, 0x6c, 0x65, 0x20, 0x3d, 0x20, 0xef, 0xa3, 0xbf])
-        assertEqual( "Apple = ", message )
+        assertEqual( ["Apple = "], messages )
       }})
 
       it("parses frames received in several packets", function() { with(this) {
         driver().parse([0x81, 0x0b, 0x41, 0x70, 0x70, 0x6c])
         driver().parse([0x65, 0x20, 0x3d, 0x20, 0xef, 0xa3, 0xbf])
-        assertEqual( "Apple = ", message )
+        assertEqual( ["Apple = "], messages )
       }})
 
       it("parses fragmented multibyte text frames", function() { with(this) {
         driver().parse([0x01, 0x0a, 0x41, 0x70, 0x70, 0x6c, 0x65, 0x20, 0x3d, 0x20, 0xef, 0xa3])
         driver().parse([0x80, 0x01, 0xbf])
-        assertEqual( "Apple = ", message )
+        assertEqual( ["Apple = "], messages )
       }})
 
       it("parse masked multibyte text frames", function() { with(this) {
         driver().parse([0x81, 0x8b])
         driver().parse(mask())
         driver().parse(maskMessage([0x41, 0x70, 0x70, 0x6c, 0x65, 0x20, 0x3d, 0x20, 0xef, 0xa3, 0xbf]))
-        assertEqual( "Apple = ", message )
+        assertEqual( ["Apple = "], messages )
       }})
 
       it("parses masked fragmented multibyte text frames", function() { with(this) {
@@ -355,7 +355,7 @@ test.describe("Hybi", function() { with(this) {
         driver().parse(mask())
         driver().parse(maskMessage([0xbf]))
 
-        assertEqual( "Apple = ", message )
+        assertEqual( ["Apple = "], messages )
       }})
 
       it("parses unmasked medium-length text frames", function() { with(this) {
@@ -365,7 +365,7 @@ test.describe("Hybi", function() { with(this) {
           driver().parse([0x48, 0x65, 0x6c, 0x6c, 0x6f])
           result += "Hello"
         }
-        assertEqual( result, message )
+        assertEqual( [result], messages )
       }})
 
       it("returns an error for too-large frames", function() { with(this) {
@@ -384,7 +384,7 @@ test.describe("Hybi", function() { with(this) {
           result += "Hello"
         }
         driver().parse(maskMessage(packet))
-        assertEqual( result, message )
+        assertEqual( [result], messages )
       }})
 
       it("replies to pings with a pong", function() { with(this) {
@@ -405,10 +405,8 @@ test.describe("Hybi", function() { with(this) {
 
       describe("when a message listener throws an error", function() { with(this) {
         before(function() { with(this) {
-          this.messages = []
 
           driver().on("message", function(msg) {
-            messages.push(msg.data)
             throw new Error("an error")
           })
         }})
@@ -562,7 +560,7 @@ test.describe("Hybi", function() { with(this) {
 
     it("does not emit a message", function() { with(this) {
       driver().parse([0x81, 0x05, 0x48, 0x65, 0x6c, 0x6c, 0x6f])
-      assertEqual( "", message )
+      assertEqual( [], messages )
     }})
 
     it("returns an error", function() { with(this) {

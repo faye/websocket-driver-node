@@ -35,7 +35,7 @@ test.describe("Draft76", function() { with(this) {
     this._driver = new Draft76(this.request(), "ws://www.example.com/socket", this.options())
     var self = this
     this._driver.on('open',    function(e) { self.open = true })
-    this._driver.on('message', function(e) { self.message += e.data })
+    this._driver.on('message', function(e) { self.messages.push(e.data) })
     this._driver.on('error',   function(e) { self.error = e })
     this._driver.on('close',   function(e) { self.close = true })
     this._driver.io.pipe(this.collector())
@@ -45,7 +45,7 @@ test.describe("Draft76", function() { with(this) {
 
   before(function() {
     this.open = this.close = false
-    this.message = ""
+    this.messages = []
   })
 
   describe("in the connecting state", function() { with(this) {

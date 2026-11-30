@@ -8,58 +8,55 @@ test.describe("draft-75", function() { with(this) {
       describe("parse", function() { with(this) {
         it("parses text frames", function() { with(this) {
           driver().parse([0x00, 0x48, 0x65, 0x6c, 0x6c, 0x6f, 0xff])
-          assertEqual( "Hello", message )
+          assertEqual( ["Hello"], messages )
         }})
 
         it("parses multiple frames from the same packet", function() { with(this) {
-          driver().parse([0x00, 0x48, 0x65, 0x6c, 0x6c, 0x6f, 0xff, 0x00, 0x48, 0x65, 0x6c, 0x6c, 0x6f, 0xff])
-          assertEqual( "HelloHello", message )
+          driver().parse([0x00, 0x48, 0x65, 0x6c, 0x6c, 0x6f, 0xff, 0x00, 0x48, 0x69, 0xff])
+          assertEqual( ["Hello", "Hi"], messages )
         }})
 
         it("parses text frames beginning 0x00-0x7F", function() { with(this) {
           driver().parse([0x66, 0x48, 0x65, 0x6c, 0x6c, 0x6f, 0xff])
-          assertEqual( "Hello", message )
+          assertEqual( ["Hello"], messages )
         }})
 
         it("ignores frames with a length header", function() { with(this) {
           driver().parse([0x80, 0x02, 0x48, 0x65, 0x00, 0x48, 0x65, 0x6c, 0x6c, 0x6f, 0xff])
-          assertEqual( "Hello", message )
+          assertEqual( ["Hello"], messages )
         }})
 
         it("handles length-prefixed frames containing 0xFF", function() { with(this) {
           driver().parse([0x80, 0x03, 0x48, 0xff, 0x6c])
-          assertEqual( "", message )
+          assertEqual( [], messages )
         }})
 
         it("handles length-prefixed frames containing 0xFF following another message", function() { with(this) {
           driver().parse([0x00, 0x41, 0x42, 0xff])
           driver().parse([0x81, 0x02, 0xff, 0x00])
-          assertEqual( "AB", message )
+          assertEqual( ["AB"], messages )
         }})
 
         it("parses multibyte text frames", function() { with(this) {
           driver().parse([0x00, 0x41, 0x70, 0x70, 0x6c, 0x65, 0x20, 0x3d, 0x20, 0xef, 0xa3, 0xbf, 0xff])
-          assertEqual( "Apple = ", message )
+          assertEqual( ["Apple = "], messages )
         }})
 
         it("parses frames received in several packets", function() { with(this) {
           driver().parse([0x00, 0x41, 0x70, 0x70, 0x6c, 0x65])
           driver().parse([0x20, 0x3d, 0x20, 0xef, 0xa3, 0xbf, 0xff])
-          assertEqual( "Apple = ", message )
+          assertEqual( ["Apple = "], messages )
         }})
 
         it("parses fragmented frames", function() { with(this) {
           driver().parse([0x00, 0x48, 0x65, 0x6c])
           driver().parse([0x6c, 0x6f, 0xff])
-          assertEqual( "Hello", message )
+          assertEqual( ["Hello"], messages )
         }})
 
         describe("when a message listener throws an error", function() { with(this) {
           before(function() { with(this) {
-            this.messages = []
-
             driver().on("message", function(msg) {
-              messages.push(msg.data)
               throw new Error("an error")
             })
           }})
