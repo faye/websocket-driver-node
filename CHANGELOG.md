@@ -1,3 +1,12 @@
+### 0.8.3 / 2026-12-01
+
+- Correctly handle data written to the driver before `start()` is called, for
+  all protocol versions
+- Handle messages received after calling `close()` without buffering data beyond
+  the `maxLength` limit
+- Correctly enforce the `maxLength` limit when buffering draft-75/76 input
+- Cap the amount of data buffered by the stream reader to `maxLength`
+
 ### 0.8.2 / 2026-11-28
 
 - When parsing buffered TCP input, take copies of `Buffer` objects rather than
