@@ -1,5 +1,6 @@
 var Draft75 = require("../../../lib/websocket/driver/draft75"),
-    test    = require('jstest').Test
+    test    = require('jstest').Test,
+    Buffer  = require('safe-buffer').Buffer
 
 test.describe("Draft75", function() { with(this) {
   define("request", function() {

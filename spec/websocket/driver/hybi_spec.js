@@ -1,5 +1,6 @@
-var Hybi = require("../../../lib/websocket/driver/hybi"),
-    test = require('jstest').Test
+var Hybi   = require("../../../lib/websocket/driver/hybi"),
+    test   = require('jstest').Test,
+    Buffer = require('safe-buffer').Buffer
 
 test.describe("Hybi", function() { with(this) {
   define("request", function() {
