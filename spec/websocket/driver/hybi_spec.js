@@ -268,6 +268,13 @@ test.describe("Hybi", function() { with(this) {
         return output
       })
 
+      it("rejects invalid UTF-8 in messages too large for the regex check", function() { with(this) {
+        var bytes = Buffer.alloc(16 * 1024 * 1024, 0x61)
+        assertEqual( bytes.toString("utf8"), driver()._encode(bytes) )
+        bytes[bytes.length - 1] = 0xff
+        assertEqual( null, driver()._encode(bytes) )
+      }})
+
       it("parses unmasked text frames", function() { with(this) {
         driver().parse([0x81, 0x05, 0x48, 0x65, 0x6c, 0x6c, 0x6f])
         assertEqual( ["Hello"], messages )
